@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>动态航线图：啤酒花之旅 (循环展示)</title>
+    <meta charset="UTF-8">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        html, body { height: 100%; margin: 0; padding: 0; background-color: #222; }
+        #map { width: 100%; height: 100%; }
+
+        /* “啤酒花之旅”标签的样式 */
+        .hop-journey-label {
+            background-color: transparent;
+            border: none;
+            box-shadow: none;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 14px;
+            text-shadow: 1px 1px 2px #000; /* 添加一点文字阴影以增加可读性 */
+        }
+
+        /* (新) 为三个地标设计的标签样式 */
+        .landmark-label {
+            background-color: rgba(0, 0, 0, 0.6); /* 半透明黑色背景 */
+            border: 1px solid #888;
+            border-radius: 4px;
+            box-shadow: none;
+            color: #f0f0f0; /* 浅灰色字体 */
+            font-size: 12px;
+            padding: 2px 6px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="map"></div>
+
+    <script>
+        // --- 第一步: 初始化地图 ---
+        var map = L.map('map').setView([20, 40], 3);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '© OpenStreetMap contributors, © CARTO'
+        }).addTo(map);
+
+        // --- 第二步: 定义航线航路点 ---
+        var seaRouteWaypoints = [
+            [53.55, 9.99], [51.0, 1.5], [48.5, -5.0], [44.0, -9.0], [36.8, -11.5],
+            [28.5, -17.0], [15.0, -18.5], [0, -10.0], [-15.0, 5.0], [-28.0, 12.0],
+            [-34.8, 18.0], [-35.5, 22.0], [-30.0, 65.0], [-15.0, 90.0], [6.0, 95.5],
+            [2.0, 103.0], [10.0, 110.0], [22.0, 118.0], [36.06, 120.38]
+        ];
+
+        // --- 第三步: 绘制静态航线 ---
+        L.polyline(seaRouteWaypoints, { color: '#00aaff', weight: 3, opacity: 0.8 }).addTo(map);
+        
+        // --- 第四步: 标记重要的途经点并添加永久名称 (已修改) ---
+        var hamburgMarker = L.marker([53.55, 9.99]).addTo(map).bindTooltip('德国汉堡港', {
+            permanent: true, direction: 'top', className: 'landmark-label', offset: [0, -10]
+        });
+        var capeMarker = L.marker([-34.8, 18.0]).addTo(map).bindTooltip('非洲好望角', {
+            permanent: true, direction: 'bottom', className: 'landmark-label', offset: [0, 10]
+        });
+        var qingdaoMarker = L.marker([36.06, 120.38]).addTo(map).bindTooltip('中国青岛港', {
+            permanent: true, direction: 'top', className: 'landmark-label', offset: [0, -10]
+        });
+
+
+        // --- 第五步: 创建动画 ---
+        var redIcon = L.divIcon({
+            className: 'red-dot', iconSize: [12, 12],
+            html: '<div style="background-color: #ff4d4d; width: 100%; height: 100%; border-radius: 50%; border: 2px solid white;"></div>'
+        });
+        var movingMarker = L.marker(seaRouteWaypoints[0], { icon: redIcon }).addTo(map).bindTooltip('啤酒花之旅', { 
+            permanent: true, direction: 'right', offset: [10, 0], className: 'hop-journey-label'
+        });
+
+        var animationPoints = [];
+        var stepsPerSegment = 50;
+        for (var i = 0; i < seaRouteWaypoints.length - 1; i++) {
+            var start = seaRouteWaypoints[i];
+            var end = seaRouteWaypoints[i + 1];
+            for (var j = 0; j <= stepsPerSegment; j++) {
+                var lat = start[0] + (end[0] - start[0]) * (j / stepsPerSegment);
+                var lng = start[1] + (end[1] - start[1]) * (j / stepsPerSegment);
+                animationPoints.push([lat, lng]);
+            }
+        }
+        
+        // --- 第六步: 启动无限循环的动画 (已修改) ---
+        var index = 0;
+        var animationTimer = setInterval(function() {
+            // 如果索引到达了路径的终点
+            if (index >= animationPoints.length) {
+                index = 0; // 将索引重置为0，回到起点
+            }
+            
+            // 更新移动标记点的位置
+            movingMarker.setLatLng(animationPoints[index]);
+            
+            // 为下一次更新准备索引
+            index++;
+            
+        }, 15); // 定时器会一直运行，永不停止
+
+    </script>
+
+</body>
+</html>
